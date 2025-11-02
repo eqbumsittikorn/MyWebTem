@@ -1,0 +1,151 @@
+/* ---------- พื้นฐาน ---------- */
+body {
+  background: linear-gradient(180deg, #f9f9f9 0%, #e7ecf0 100%);
+  font-family: "Prompt", sans-serif;
+  margin: 0;
+  color: #2c3e50;
+}
+
+
+/* ---------- ส่วนหัว ---------- */
+.header {
+  background: #2c3e50;
+  color: white;
+  padding: 16px 24px;
+  border-radius: 0 0 12px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+}
+
+
+.header .brand {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+
+.nav a {
+  color: white;
+  margin-left: 16px;
+  text-decoration: none;
+  transition: 0.3s;
+  font-weight: 500;
+}
+
+
+.nav a:hover {
+  color: #f1c40f;
+  text-decoration: underline;
+}
+
+
+/* ---------- การ์ดหลัก ---------- */
+.card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  padding: 32px 40px;
+  max-width: 900px;
+  margin: 40px auto;
+  transition: transform 0.2s ease;
+}
+
+
+.card:hover {
+  transform: translateY(-2px);
+}
+
+
+.card h2 {
+  font-size: 1.6rem;
+  color: #34495e;
+  margin-bottom: 10px;
+}
+
+
+.card .small {
+  color: #7f8c8d;
+  font-size: 0.95rem;
+  margin-bottom: 24px;
+}
+
+
+/* ---------- ช่องกรอกข้อมูล ---------- */
+.form-row {
+  margin-bottom: 16px;
+}
+
+
+label {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 6px;
+  color: #2c3e50;
+}
+
+
+input,
+textarea {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  padding: 10px;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+
+input:focus,
+textarea:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 4px rgba(52,152,219,0.4);
+}
+
+
+/* ---------- ปุ่ม ---------- */
+.btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+
+.btn:hover {
+  background: #2980b9;
+  transform: translateY(-1px);
+}
+
+
+.actions {
+  text-align: right;
+}
+
+
+/* ---------- การแสดงผลบนมือถือ ---------- */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+
+  .nav a {
+    margin: 8px 8px 0 0;
+    display: inline-block;
+  }
+
+
+  .card {
+    padding: 20px;
+    margin: 20px;
+  }
+}

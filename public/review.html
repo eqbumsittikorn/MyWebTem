@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>เขียนรีวิว - ระบบรีวิวรายวิชา</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <!-- ใช้ไฟล์ที่มีจริง -->
+  <link rel="stylesheet" href="/review.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2 id="titleMode"><i class="fas fa-pen-to-square"></i> เขียนรีวิวใหม่</h2>
+      <p class="subtitle">เลือกวิชาจากรายการที่มีอยู่ในระบบ แล้วเขียนประสบการณ์ของคุณ</p>
+
+      <!-- เลือกเฉพาะวิชาที่มีอยู่: ใช้ datalist -->
+      <div class="form-row">
+        <label for="courseCode">รหัสวิชา (เลือกจากรายการ)</label>
+        <input id="courseCode" placeholder="เช่น CS101" list="courseList" />
+        <datalist id="courseList"></datalist>
+      </div>
+
+      <div class="form-row">
+        <label for="courseName">ชื่อรายวิชา</label>
+        <input id="courseName" placeholder="เช่น โครงสร้างข้อมูล (Data Structure)" disabled />
+      </div>
+
+      <div class="form-row">
+        <label for="reviewTitle">หัวข้อรีวิว</label>
+        <input id="reviewTitle" placeholder="เช่น วิชานี้สนุกและท้าทายมาก" />
+      </div>
+
+      <div class="form-row">
+        <label for="ratingInput">ให้คะแนนรายวิชา (1-5)</label>
+        <input type="number" id="ratingInput" min="1" max="5" placeholder="ให้คะแนน 1 (น้อยสุด) ถึง 5 (มากสุด)" />
+      </div>
+
+      <div class="form-row">
+        <label for="reviewDetail">รายละเอียดรีวิว</label>
+        <textarea id="reviewDetail" rows="6" placeholder="เขียนประสบการณ์การเรียน, เนื้อหา, ความยากง่าย, และคำแนะนำ..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button id="btnSave" class="btn"><i class="fas fa-paper-plane"></i> บันทึกรีวิว</button>
+        <a href="/home" class="btn btn-secondary">กลับหน้าหลัก</a>
+      </div>
+
+      <div id="msg" class="message"></div>
+    </div>
+  </div>
+
+<script>
+let courseCache = [];        // [{course_id, course_code, course_name}, ...]
+let selectedCourse = null;   // เก็บ course ที่ผู้ใช้เลือกจริง ๆ
+
+// โหลดรายวิชา (เริ่มต้น/ค้นหา)
+async function loadCourses(q = '') {
+  const url = q ? `/api/courses?q=${encodeURIComponent(q)}` : '/api/courses';
+  try {
+    const r = await axios.get(url, { withCredentials: true });
+    var data = r.data;
+  } catch (e) {
+    return; // fail silently
+  }
+
+  courseCache = data.courses || [];
+  const dl = document.getElementById('courseList');
+  dl.innerHTML = courseCache.map(c => `<option value="${c.course_code}">${c.course_name}</option>`).join('');
+}
+
+// เติมชื่อวิชาอัตโนมัติเมื่อพิมพ์รหัส/เลือกจากรายการ
+document.getElementById('courseCode').addEventListener('input', (e) => {
+  const code = (e.target.value || '').trim().toLowerCase();
+  // หาจาก cache ก่อน
+  const found = courseCache.find(c => c.course_code.toLowerCase() === code);
+  if (found) {
+    selectedCourse = found;
+    document.getElementById('courseName').value = found.course_name;
+  } else {
+    selectedCourse = null;
+    document.getElementById('courseName').value = '';
+    // ถ้าไม่มีใน cache ให้ลองยิงค้นหา
+    if (code) loadCourses(code).then(() => {
+      const f2 = courseCache.find(c => c.course_code.toLowerCase() === code);
+      if (f2) {
+        selectedCourse = f2;
+        document.getElementById('courseName').value = f2.course_name;
+      }
+    });
+  }
+});
+
+// ปุ่มบันทึกรีวิว
+document.getElementById("btnSave").addEventListener("click", async () => {
+  const btn = document.getElementById('btnSave');
+  const msg = document.getElementById('msg');
+
+  const review_title  = document.getElementById("reviewTitle").value.trim();
+  const rating        = parseInt(document.getElementById("ratingInput").value, 10);
+  const review_detail = document.getElementById("reviewDetail").value.trim();
+
+  msg.className = 'message';
+  msg.textContent = '';
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังบันทึก...';
+
+  try {
+    // ต้องเลือกวิชาที่อยู่ในระบบเท่านั้น
+    if (!selectedCourse) {
+      throw new Error('ต้องเลือกวิชาจากรายการที่มีอยู่เท่านั้น');
+    }
+    if (!review_title || !review_detail) {
+      throw new Error('กรุณากรอกหัวข้อและรายละเอียดรีวิว');
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error('คะแนนต้องเป็นจำนวนเต็ม 1–5');
+    }
+
+    // รวม title + body เป็น content (คงรูปแบบเดิม)
+    const content = `${review_title}\n\n${review_detail}`;
+
+    const res = await axios.post('/api/reviews', {
+      course_id: selectedCourse.course_id,
+      rating,
+      content
+    }, { withCredentials: true });
+
+    const result = res.data;
+    if (!result.success) {
+      throw new Error(result.message || 'บันทึกไม่สำเร็จ');
+    }
+
+    alert("✅ บันทึกรีวิวเรียบร้อย!");
+    window.location.replace('/home');
+  } catch (err) {
+    msg.className = 'message error';
+    msg.textContent = err.message || 'เกิดข้อผิดพลาด';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> บันทึกรีวิว';
+  }
+});
+
+// preload รายวิชาแรกเริ่ม (100 แรกตามฝั่ง server)
+loadCourses();
+</script>
+</body>
+</html>

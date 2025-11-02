@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin - จัดการผู้ใช้</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="bg-light">
+  <div class="container py-4">
+    <header class="d-flex justify-content-between align-items-center mb-4">
+      <h3 class="m-0">Admin • จัดการผู้ใช้</h3>
+      <div>
+        <a href="/home" class="btn btn-sm btn-outline-secondary me-2">หน้าแรก</a>
+        <button id="btnLogout" class="btn btn-sm btn-danger">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="alert" class="alert d-none" role="alert"></div>
+
+      <section class="mb-4">
+        <h5>ผู้ใช้ทั้งหมด</h5>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered bg-white" id="usersTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Username</th>
+                <th>จัดการ Role</th>
+                <th>Role ปัจจุบัน</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr><td colspan="5">กำลังโหลด...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h5>รายวิชา</h5>
+        <div class="alert d-none" id="courseAlert"></div>
+
+        <!-- Form เพิ่ม/แก้คอร์ส -->
+        <div class="form-grid">
+          <input id="cCode" class="form-control" placeholder="รหัสวิชา เช่น CS101" />
+          <input id="cName" class="form-control" placeholder="ชื่อรายวิชา เช่น โครงสร้างข้อมูล" />
+          <div class="actions">
+            <button id="btnAddCourse" class="btn primary btn-add-course" title="เพิ่มรายวิชา">
+              <!-- simple plus icon -->
+              <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span class="label">เพิ่ม</span>
+            </button>
+          </div>
+        </div>
+
+       <div class="table-wrap" style="margin-top:10px">
+      <table class="users-table" id="coursesTable">
+      <thead>
+        <tr><th style="width:90px">#</th><th>รหัสวิชา</th><th>ชื่อรายวิชา</th><th style="width:160px">Actions</th></tr>
+      </thead>
+      <tbody id="coursesBody">
+        <tr><td colspan="4">กำลังโหลด...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+    </main>
+  </div>
+
+  <script>
+    // ตัวแปร DOM ที่จะใช้บ่อยๆ
+    const usersBody = document.getElementById('usersBody');
+    const alertEl = document.getElementById('alert');
+    const courseAlert = document.getElementById('courseAlert');
+    const cBody = document.getElementById('coursesBody');
+    const cCode = document.getElementById('cCode');
+    const cName = document.getElementById('cName');
+    const btnAddCourse = document.getElementById('btnAddCourse');
+
+    // โหลดรายชื่อผู้ใช้
+    async function loadUsers() {
+      try {
+        const response = await axios.get('/api/users', { withCredentials: true });
+        const { users } = response.data;
+        
+        if (!users || users.length === 0) {
+          usersBody.innerHTML = '<tr><td colspan="4">ไม่พบข้อมูลผู้ใช้</td></tr>';
+          return;
+        }
+
+        const rows = users.map((user, index) => `
+          <tr class="align-middle ${user.suspended ? 'table-danger' : ''}">
+            <td>${index + 1}</td>
+            <td>
+              ${user.username}
+              ${user.username === 'admin' ? '<span class="badge bg-danger ms-2">Main Admin</span>' : ''}
+              ${user.suspended ? '<span class="badge bg-danger ms-2">ระงับการใช้งาน</span>' : ''}
+            </td>
+            <td style="min-width: 280px;">
+              <div class="d-flex align-items-center">
+                <select class="form-select form-select-sm role-select" data-user-id="${user.user_id}" 
+                  ${user.username === 'admin' ? 'disabled' : ''}
+                  ${user.suspended ? 'disabled' : ''}>
+                  <option value="user" ${user.role === 'user' ? 'selected' : ''}>User</option>
+                  <option value="moderator" ${user.role === 'moderator' ? 'selected' : ''}>Moderator</option>
+                  <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
+                </select>
+                <button 
+                  class="btn btn-sm btn-success ms-2" 
+                  onclick="updateUserRole(${user.user_id})"
+                  ${user.username === 'admin' ? 'disabled' : ''}
+                  ${user.suspended ? 'disabled' : ''}>
+                  <i class="fas fa-save"></i> บันทึก
+                </button>
+              </div>
+            </td>
+            <td>
+              <span class="badge ${
+                user.role === 'admin' ? 'bg-warning' : 
+                user.role === 'moderator' ? 'bg-info' : 
+                'bg-primary'
+              }">${user.role}</span>
+            </td>
+            <td>
+              ${user.role !== 'admin' ? `
+                <button 
+                  class="btn btn-sm ${user.suspended ? 'btn-warning' : 'btn-danger'}" 
+                  onclick="toggleSuspend(${user.user_id}, ${!user.suspended})"
+                  title="${user.suspended ? 'ยกเลิกการระงับ' : 'ระงับการใช้งาน'}">
+                  <i class="fas ${user.suspended ? 'fa-user-check' : 'fa-user-slash'}"></i>
+                  ${user.suspended ? 'ยกเลิกการระงับ' : 'ระงับการใช้งาน'}
+                </button>
+              ` : '-'}
+            </td>
+          </tr>
+        `).join('');
+
+        usersBody.innerHTML = rows;
+      } catch (err) {
+        console.error('Error loading users:', err);
+        showMsg('danger', 'ไม่สามารถโหลดข้อมูลผู้ใช้ได้');
+      }
+    }
+
+    // ฟังก์ชันสำหรับระงับ/ยกเลิกระงับผู้ใช้
+    window.toggleSuspend = async function(userId, suspended) {
+      const action = suspended ? 'ระงับ' : 'ยกเลิกการระงับ';
+      if (!confirm(`ต้องการ${action}ผู้ใช้นี้ใช่หรือไม่?`)) return;
+
+      try {
+        const response = await axios.put(`/api/users/${userId}/suspend`,
+          { suspended },
+          { withCredentials: true }
+        );
+
+        if (response.data.success) {
+          showMsg('success', response.data.message);
+          loadUsers(); // โหลดข้อมูลใหม่
+        }
+      } catch (err) {
+        console.error('Error toggling suspend:', err);
+        showMsg('danger', err.response?.data?.message || 'ไม่สามารถอัพเดทสถานะผู้ใช้ได้');
+      }
+    }
+
+    // ทำให้ updateUserRole เป็น global function
+    window.updateUserRole = async function(userId) {
+      const select = document.querySelector(`select[data-user-id="${userId}"]`);
+      const newRole = select.value;
+
+      try {
+        const response = await axios.put(`/api/users/${userId}/role`, 
+          { newRole }, 
+          { withCredentials: true }
+        );
+
+        if (response.data.success) {
+          showMsg('success', `อัพเดท role สำเร็จ: ${response.data.user.username} → ${newRole}`);
+          loadUsers(); // โหลดข้อมูลใหม่
+        }
+      } catch (err) {
+        console.error('Error updating role:', err);
+        showMsg('danger', err.response?.data?.message || 'ไม่สามารถอัพเดท role ได้');
+      }
+    }
+
+    let editingCourseId = null; // ถ้าเป็นโหมดแก้ไข จะเก็บ id ไว้ที่นี่
+    // แสดงข้อความแจ้งเตือนสั้น ๆ
+    function showMsg(type, text){
+      alertEl.className = 'alert alert-' + type;
+      alertEl.textContent = text;
+      alertEl.classList.remove('d-none');
+      setTimeout(() => alertEl.classList.add('d-none'), 2500);
+    }
+
+    // ข้อความเฉพาะส่วนรายวิชา
+    function showCourseMsg(type, text){
+      courseAlert.className = 'alert alert-' + type;
+      courseAlert.textContent = text;
+      courseAlert.classList.remove('d-none');
+      setTimeout(() => courseAlert.classList.add('d-none'), 3000);
+    }
+
+    // เพิ่มแถวของรายวิชาแบบไดนามิก (append to top)
+    // โหลดข้อมูลเมื่อเปิดหน้า
+    document.addEventListener('DOMContentLoaded', () => {
+      loadUsers();
+    });
+
+    function appendCourseRow(course){
+      // สร้าง tr
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-course-id', course.course_id);
+      tr.classList.add('row-new');
+      tr.innerHTML = `
+        <td></td>
+        <td>${escapeHtml(course.course_code)}</td>
+        <td>${escapeHtml(course.course_name)}</td>
+        <td class="actions">
+          <button class="btn warn" onclick="editCourse(${course.course_id}, '${encodeURIComponent(course.course_code)}', '${encodeURIComponent(course.course_name)}')">แก้ไข</button>
+          <button class="btn danger" onclick="deleteCourse(${course.course_id})">ลบ</button>
+        </td>`;
+      // แทรกไว้บนสุด
+      if (cBody.firstChild) cBody.insertBefore(tr, cBody.firstChild);
+      else cBody.appendChild(tr);
+
+      // รีคัลคิวเลขลำดับ
+      reindexCourses();
+
+      // เอา class highlight ออกหลัง animation
+      setTimeout(() => tr.classList.remove('row-new'), 1200);
+    }
+
+    function reindexCourses(){
+      const rows = Array.from(cBody.querySelectorAll('tr'));
+      if (rows.length === 0) return;
+      rows.forEach((r, idx) => {
+        const td = r.querySelector('td');
+        if (td) td.textContent = idx + 1;
+      });
+    }
+
+    // ปลอดภัยเล็กน้อยก่อนแทรก HTML
+    function escapeHtml(s){
+      if (!s && s !== 0) return '';
+      return String(s).replace(/[&<>"']/g, function(m){
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]);
+      });
+    }
+
+    // NOTE: Previously there were duplicate user-loading functions (`getUsers`) and
+    // older suspend endpoints. We now use `loadUsers()` (which calls `/api/users`)
+    // and the admin suspend/update endpoints. Removing the old duplicate code to
+    // avoid mismatched table columns / duplicate renders.
+    async function loadCourses() {
+    cBody.innerHTML = '<tr><td colspan="4">กำลังโหลด...</td></tr>';
+    try {
+      const res = await axios.get('/api/courses', { withCredentials: true });
+      const data = res.data;
+      if (!data || !data.success) {
+        cBody.innerHTML = '<tr><td colspan="4">โหลดไม่สำเร็จ</td></tr>';
+        return;
+      }
+      if (!data.courses || data.courses.length === 0) {
+        cBody.innerHTML = '<tr><td colspan="4">ยังไม่มีรายวิชา</td></tr>';
+        return;
+      }
+      // Sort courses by course_id ASC so that the first-added course is index 1
+      data.courses.sort((a, b) => (a.course_id || 0) - (b.course_id || 0));
+      cBody.innerHTML = data.courses.map((c, i) => `
+        <tr data-course-id="${c.course_id}">
+          <td>${i + 1}</td>
+          <td>${c.course_code}</td>
+          <td>${c.course_name}</td>
+          <td class="actions">
+            <button class="btn warn" onclick="editCourse(${c.course_id}, '${encodeURIComponent(c.course_code)}', '${encodeURIComponent(c.course_name)}')">แก้ไข</button>
+            <button class="btn danger" onclick="deleteCourse(${c.course_id})">ลบ</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (e) {
+      cBody.innerHTML = '<tr><td colspan="4">เกิดข้อผิดพลาด</td></tr>';
+      showCourseMsg('danger', e.message || 'เกิดข้อผิดพลาด');
+    }
+  }
+  // โหมดแก้ไข: เติมค่าในฟอร์ม
+  window.editCourse = (id, codeEnc, nameEnc) => {
+    editingCourseId = id;
+    cCode.value = decodeURIComponent(codeEnc);
+    cName.value = decodeURIComponent(nameEnc);
+    const lbl = btnAddCourse.querySelector('.label');
+    if (lbl) lbl.textContent = 'บันทึกการแก้ไข';
+  };
+
+  btnAddCourse.addEventListener('click', async () => {
+    const payload = {
+      course_code: cCode.value.trim(),
+      course_name: cName.value.trim()
+    };
+    if (!payload.course_code || !payload.course_name) {
+      showCourseMsg('danger', 'กรุณากรอกรหัสและชื่อรายวิชา');
+      return;
+    }
+    try {
+      let res;
+      if (editingCourseId) {
+        res = await axios.put('/admin/courses/' + editingCourseId, payload, { withCredentials: true });
+      } else {
+        res = await axios.post('/admin/courses', payload, { withCredentials: true });
+      }
+      const data = res.data;
+      if (data.success) {
+        showCourseMsg('success', editingCourseId ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มรายวิชาแล้ว');
+        // If editing, update the existing row in-place
+        if (editingCourseId) {
+          const tr = cBody.querySelector(`tr[data-course-id="${editingCourseId}"]`);
+          if (tr) {
+            tr.children[1].textContent = data.course.course_code;
+            tr.children[2].textContent = data.course.course_name;
+          }
+        } else {
+          // Append the new course row to the bottom (so #1 stays the first added)
+          appendCourseRow(data.course);
+        }
+
+        // Reset form
+        editingCourseId = null;
+        cCode.value = '';
+        cName.value = '';
+        btnAddCourse.querySelector('.label').textContent = 'เพิ่ม';
+      } else {
+        showCourseMsg('danger', data.message || 'ไม่สำเร็จ');
+      }
+    } catch (e) {
+      showCourseMsg('danger', e.message || 'เกิดข้อผิดพลาด');
+    }
+  });
+
+  window.deleteCourse = async (id) => {
+    if (!confirm('ยืนยันการลบรายวิชานี้? (รีวิวที่เกี่ยวข้องจะถูกลบด้วย)')) return;
+    try {
+      const r = await axios.delete(`/admin/courses/${id}`, { withCredentials: true });
+      const data = r.data;
+      if (data && data.success) {
+        showCourseMsg('success', 'ลบรายวิชาเรียบร้อย');
+        loadCourses();
+      } else {
+        showCourseMsg('danger', (data && data.message) || 'ลบไม่สำเร็จ');
+      }
+    } catch (e) {
+      showCourseMsg('danger', e.message || 'เกิดข้อผิดพลาด');
+    }
+  };
+
+    
+    
+
+    // ปุ่มออกจากระบบ 
+  document.getElementById('btnLogout').addEventListener('click', async function () {
+    try {
+      const r = await axios.post('/logout', {}, { withCredentials: true });
+      const data = r.data;
+      if (data && data.success) window.location.replace('/home');
+      else showMsg('danger', (data && data.message) || 'ออกจากระบบไม่สำเร็จ');
+    } catch (err) {
+      window.location.replace('/home');
+    }
+  });
+    // โหลดรายวิชาและผู้ใช้เมื่อเปิดหน้า
+    loadCourses();
+    // โหลดข้อมูลผู้ใช้ (admin)
+    loadUsers();
+  </script>
+</body>
+</html>
+

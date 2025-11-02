@@ -1,0 +1,210 @@
+/* ============ Base (Mobile-first) ============ */
+:root{
+  --space: 16px;
+}
+
+* { box-sizing: border-box; }
+
+.btn-delete {
+  margin-left: 8px;
+  border: none;
+  background: none;
+  color: #dc3545;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  opacity: 0.8;
+  transition: all 0.2s ease;
+}
+
+.btn-delete:hover {
+  opacity: 1;
+  background: rgba(220, 53, 69, 0.1);
+}
+
+.btn-delete i {
+  margin-right: 4px;
+}
+img, video { max-width: 100%; height: auto; }
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  color: #333;
+  padding: 16px; /* ลด padding ลงบนมือถือ */
+  margin: 0;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.header {
+  background: #fff;
+  border-radius: 15px;
+  padding: 12px 16px;         /* เล็กลงบนมือถือ */
+  display: flex;
+  flex-wrap: wrap;            /* แตกบรรทัดได้ */
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.brand {
+  font-size: 1.1rem;          /* เล็กลงบนจอเล็ก */
+  font-weight: bold;
+  color: #3f37c9;
+}
+
+.nav {
+  display: flex;
+  align-items: center;       /* จัดกลางแนวดิ่ง */
+  justify-content: center;   /* จัดกลางแนวนอน */
+  gap: 15px;                 /* ระยะห่างระหว่างปุ่มกับชื่อ */
+}
+
+.nav a {
+  text-decoration: none;
+  color: #3f37c9;
+  font-weight: 600;
+  padding: 8px 10px;          /* touch target ดีขึ้น */
+  border-radius: 8px;
+  transition: 0.2s;
+}
+.nav a:hover { color: #764ba2; }
+
+.card {
+  background: #fff;
+  border-radius: 15px;
+  padding: 16px;              /* เล็กลงบนมือถือ */
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  margin-top: 16px;
+}
+
+.search-bar {
+  display: flex;
+  flex-direction: column;     /* มือถือ: ซ้อนบนล่าง */
+  gap: 10px;
+  width: 100%;
+}
+.search-bar input {
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  padding: 10px 12px;
+  flex: 1;
+  min-width: 0;
+}
+.btn-main {
+  background: linear-gradient(to right, #4361ee, #3f37c9);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  transition: 0.2s;
+}
+.btn-main:hover { opacity: 0.9; }
+
+/* มือถือ: คอลัมน์เดียวก่อน */
+.grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.footer {
+  background: #fff;
+  text-align: center;
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 16px;
+  font-size: 0.9rem;
+}
+
+/* ปุ่มลัดแอดมิน: บนมือถือย้ายไป ล่างซ้าย */
+.admin-fab {
+  position: fixed;
+  left: 12px;
+  bottom: 16px;
+  top: auto;
+  transform: none;
+  background: #222;
+  color: #fff;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+  z-index: 1000;
+}
+.admin-fab:hover { background: #444; }
+
+/* ============ Breakpoints ============ */
+
+/* ≥576px: จอมือถือใหญ่/แนวนอน */
+@media (min-width: 576px) {
+  body { padding: 20px; }
+
+  .brand { font-size: 1.2rem; }
+
+  .search-bar {
+    flex-direction: row;      /* วางในบรรทัดเดียวได้ */
+    align-items: center;
+  }
+}
+
+/* ≥768px: Tablet */
+@media (min-width: 768px) {
+  .header { padding: 15px 25px; }
+
+  .brand { font-size: 1.3rem; }
+
+  .grid-3 {
+    grid-template-columns: 2fr 1fr; /* เนื้อหา + side */
+    gap: 20px;
+  }
+
+  .card { padding: 20px; margin-top: 20px; }
+
+  .admin-fab {
+    left: 16px;
+    bottom: 24px;             /* ยกขึ้นหน่อย */
+  }
+}
+
+/* ≥992px: Desktop */
+@media (min-width: 992px) {
+  .container { max-width: 1100px; }
+
+  .brand { font-size: 1.35rem; }
+
+  .nav a { margin-left: 0; }
+
+  /* ถ้าต้องการ 3 คอลัมน์จริง ๆ ให้ปลดคอมเมนต์นี้
+  .grid-3 { grid-template-columns: 2fr 1fr 1fr; }
+  */
+}
+
+/* ≥1200px: Desktop ใหญ่ */
+@media (min-width: 1200px) {
+  .container { max-width: 1200px; }
+}
+
+/* ============ Extras (คุณภาพชีวิต) ============ */
+
+/* เคารพผู้ใช้ที่ลดแอนิเมชัน */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* Safe-area สำหรับ iPhone ที่มี notch */
+@supports (padding: max(0px)) {
+  body { padding-left: max(16px, env(safe-area-inset-left));
+         padding-right: max(16px, env(safe-area-inset-right)); }
+}

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ระบบรีวิวรายวิชา</title>
+
+<!-- ใช้ Bootstrap + Font Awesome ให้เข้ากับหน้า login/register -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<link rel="stylesheet" href="homes.css">
+</head>
+
+<body>
+
+  <!-- ปุ่มลัดสำหรับ Admin: แสดงเฉพาะผู้ใช้อยู่ใน role 'admin' -->
+  <a id="adminBtn" href="/admin" style="display:none; position:fixed; left:12px; bottom:24px; z-index:1000;" class="btn btn-warning btn-sm">
+    <i class="fa fa-cog"></i> Admin
+  </a>
+
+
+  <div class="container">
+    <div class="header">
+      <div class="brand">รีวิวรายวิชา • ภายในสาขา</div>
+      <div class="nav" id="navLinks">
+        <a href="/login"><i class="fa fa-sign-in-alt"></i> Login</a>
+        <a href="/register"><i class="fa fa-user-plus"></i> Register</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <h2>ค้นหารีวิว / รายวิชา / ชื่อ</h2>
+        <div class="search-bar">
+          <input id="q" placeholder="ค้นหาตามรหัสวิชา / ชื่อวิชา / ชื่อ " />
+          <button id="btnSearch" class="btn-main"><i class="fa fa-search"></i> ค้นหา</button>
+        </div>
+      </div>
+      <div style="margin-top:12px" id="stats" class="small text-muted"></div>
+    </div>
+
+    <div class="grid-3">
+      <div>
+        <div id="reviewsList" class="card">
+          <p>ยังไม่มีรีวิวในตอนนี้</p>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card">
+          <h4>ตัวเลือก</h4>
+          <div style="margin-top:8px">
+            <div id="loginAlert" class="alert alert-warning" style="display: none; margin-bottom: 10px;">
+              <i class="fas fa-exclamation-circle"></i> กรุณาเข้าสู่ระบบก่อนเขียนรีวิว 
+              <a href="/login" class="alert-link">คลิกที่นี่เพื่อเข้าสู่ระบบ</a>
+            </div>
+            <button id="btnNewReview" class="btn-main w-100">
+              <i class="fa fa-pen"></i> เขียนรีวิวใหม่
+            </button>
+            <div style="height:12px"></div>
+            <div class="small text-muted">สามารถรีวิววิชาได้ที่นี่</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>แนะนำ</h4>
+          <p class="small text-muted">
+            1.รีวิวด้วยความเหมาะสมและสุภาพ<br>
+            2.หลีกเลี่ยงการใช้คำหยาบคายหรือไม่เหมาะสม<br>
+            3.หากพบเนื้อหาที่ไม่เหมาะสมทำการ ลบ หรือ ระงับทันที
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      ระบบมีปัญหาติดต่อที่ Admin
+    </div>
+  </div>
+
+<script>
+  
+document.addEventListener('DOMContentLoaded', async () => {
+  const nav = document.getElementById('navLinks');
+
+  // Function to check login status
+  async function checkLoginStatus() {
+    try {
+      const res = await axios.get('/session', {
+        withCredentials: true
+      });
+      return res.data;
+    } catch (err) {
+      console.error('Error checking login status:', err);
+      return { loggedIn: false };
+    }
+  }
+
+  // Initial login check
+  let data = await checkLoginStatus();
+
+  if (data.loggedIn) {
+    const { username, role } = data.user;
+    nav.innerHTML = `
+      <span><i class="fa fa-user-circle"></i> ${username}</span>
+      <a href="#" id="btnLogout"><i class="fa fa-sign-out-alt"></i> Logout</a>
+    `;
+
+    // ถ้าเป็น admin ให้แสดงปุ่ม Admin ซ้ายล่าง
+    if (role === 'admin') {
+      const b = document.getElementById('adminBtn');
+      if (b) b.style.display = 'inline-block';
+    }
+
+    // ปุ่ม Review ใหม่
+    const btnReview = document.getElementById('btnNewReview');
+    if (btnReview) {
+      btnReview.addEventListener('click', async () => {
+        // เช็คสถานะการล็อกอินเมื่อกดปุ่ม
+        const currentStatus = await checkLoginStatus();
+        if (currentStatus.loggedIn) {
+          window.location.href = '/reviews';
+        } else {
+          // แสดงข้อความเตือนบนหน้าเว็บ
+          const loginAlert = document.getElementById('loginAlert');
+          loginAlert.style.display = 'block';
+          // เลื่อนหน้าจอไปที่ข้อความเตือน
+          loginAlert.scrollIntoView({ behavior: 'smooth' });
+          // ซ่อนข้อความเตือนหลังจาก 5 วินาที
+          setTimeout(() => {
+            loginAlert.style.display = 'none';
+          }, 5000);
+        }
+      });
+    }
+
+    // ปุ่ม Logout (ส่งคุกกี้ด้วย)
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      try {
+        const res = await axios.post('/logout', {}, {
+          withCredentials: true
+        });
+        if (res.data.success) {
+          alert('ออกจากระบบแล้ว');
+          window.location.replace('/');
+        } else {
+          alert(res.data.message || 'ออกจากระบบไม่สำเร็จ');
+        }
+      } catch (err) {
+        console.error('Logout error:', err);
+        window.location.replace('/');
+      }
+    });
+  } else {
+    // ถ้ายังไม่ได้ login → แสดง Login / Register
+    nav.innerHTML = `
+      <a href="/login"><i class="fa fa-sign-in-alt"></i> Login</a>
+      <a href="/register"><i class="fa fa-user-plus"></i> Register</a>
+    `;
+
+    // เพิ่ม event listener สำหรับปุ่ม Review เมื่อไม่ได้ login
+    const btnReview = document.getElementById('btnNewReview');
+    if (btnReview) {
+      btnReview.addEventListener('click', (e) => {
+        e.preventDefault();
+        const loginAlert = document.getElementById('loginAlert');
+        loginAlert.style.display = 'block';
+        loginAlert.scrollIntoView({ behavior: 'smooth' });
+        setTimeout(() => {
+          loginAlert.style.display = 'none';
+        }, 5000);
+      });
+    }
+  }
+
+  // Fetch and display reviews
+  
+  loadReviews();
+  
+});
+
+// Delete review function
+async function deleteReview(reviewId) {
+  if (!confirm('ต้องการลบรีวิวนี้ใช่หรือไม่?')) return;
+  
+  try {
+    const res = await axios.delete(`/api/reviews/${reviewId}`, {
+      withCredentials: true
+    });
+
+    if (res.data.success) {
+      // Reload reviews after successful deletion
+      loadReviews();
+    } else {
+      alert(res.data.message || 'ลบรีวิวไม่สำเร็จ');
+    }
+  } catch (err) {
+    console.error('Delete error:', err);
+    alert(err.response?.data?.message || 'เกิดข้อผิดพลาดในการลบรีวิว');
+  }
+}
+
+// Function to load reviews from the database
+async function loadReviews() {
+  const reviewsList = document.getElementById('reviewsList');
+  const stats = document.getElementById('stats');
+
+  try {
+    const response = await axios.get('/api/reviews', {
+      withCredentials: true
+    });
+
+    const data = response.data;
+
+    if (!data.success || !data.reviews || data.reviews.length === 0) {
+      reviewsList.innerHTML = '<p style="color: #777; text-align: center; padding: 20px;">ยังไม่มีรีวิวในตอนนี้</p>';
+      stats.innerHTML = 'ทั้งหมด: 0 รีวิว';
+      return;
+    }
+
+  // Update stats (show total and how many displayed)
+  const total = data.reviews.length;
+  const shown = Math.min(3, total);
+  stats.innerHTML = `ทั้งหมด: ${total} รีวิว (แสดง ${shown} รีวิวล่าสุด)`;
+
+  // Display only the latest 3 reviews
+  let reviewsHTML = '';
+  const displayList = data.reviews.slice(0, 3);
+  displayList.forEach(review => {
+      const date = new Date(review.created_at).toLocaleDateString('th-TH', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      // Generate star rating
+      const stars = '⭐'.repeat(review.rating);
+
+      // Split content into title and body (if formatted with \n\n)
+      const contentParts = review.content.split('\n\n');
+      const title = contentParts[0] || '';
+      const body = contentParts.slice(1).join('\n\n') || '';
+
+      reviewsHTML += `
+        <div class="card" style="margin-bottom: 16px; border-left: 4px solid #4CAF50;">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+            <div>
+              <h4 style="margin: 0 0 4px 0; color: #2c3e50;">
+                ${review.course_code} - ${review.course_name}
+              </h4>
+              <div style="font-size: 0.9rem; color: #666; display: flex; align-items: center; gap: 8px;">
+                <span><i class="fa fa-user"></i> ${review.username} • <i class="fa fa-calendar"></i> ${date}</span>
+                ${data.loggedIn && (data.user.role === 'admin' || data.user.role === 'moderator' || data.user.username === review.username) ? 
+                  `<button onclick="deleteReview(${review.review_id})" class="btn-delete">
+                    <i class="fa fa-trash"></i> ลบ
+                  </button>` 
+                  : ''}
+              </div>
+            </div>
+            <div style="font-size: 1.2rem; white-space: nowrap;">${stars}</div>
+          </div>
+
+          ${title ? `<h5 style="margin: 12px 0 8px 0; color: #34495e;">${escapeHtml(title)}</h5>` : ''}
+
+          <div style="color: #555; line-height: 1.6; white-space: pre-wrap;">
+            ${escapeHtml(body || review.content)}
+          </div>
+        </div>
+      `;
+    });
+
+  reviewsList.innerHTML = reviewsHTML;
+
+  } catch (err) {
+    console.error('Error loading reviews:', err);
+    reviewsList.innerHTML = `<p style="color: #c33; text-align: center; padding: 20px;">❌ เกิดข้อผิดพลาดในการโหลดรีวิว</p>`;
+  }
+}
+
+// Helper function to escape HTML
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Search functionality
+document.getElementById('btnSearch').addEventListener('click', searchReviews);
+document.getElementById('q').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    searchReviews();
+  }
+});
+
+async function searchReviews() {
+  const query = document.getElementById('q').value.trim().toLowerCase();
+
+  if (!query) {
+    loadReviews();
+    return;
+  }
+
+  const reviewsList = document.getElementById('reviewsList');
+
+  try {
+    const response = await axios.get('/api/reviews', {
+      withCredentials: true
+    });
+
+    const data = response.data;
+
+    if (!data.success || !data.reviews) {
+      throw new Error('ไม่สามารถค้นหาได้');
+    }
+
+    // Filter reviews
+    const filtered = data.reviews.filter(review => {
+      const uname = (review.username || '').toLowerCase();
+      return (
+        review.course_code.toLowerCase().includes(query) ||
+        review.course_name.toLowerCase().includes(query) ||
+        review.content.toLowerCase().includes(query) ||
+        uname.includes(query)
+     );
+
+    });
+      
+    
+
+    if (filtered.length === 0) {
+      reviewsList.innerHTML = '<p style="color: #777; text-align: center; padding: 20px;">ไม่พบรีวิวที่ค้นหา</p>';
+      document.getElementById('stats').innerHTML = `ผลการค้นหา: 0 รีวิว`;
+      return;
+    }
+
+    // Update stats
+    document.getElementById('stats').innerHTML = `ผลการค้นหา: ${filtered.length} รีวิว`;
+
+    // Display filtered reviews
+    let reviewsHTML = '';
+    filtered.forEach(review => {
+      const date = new Date(review.created_at).toLocaleDateString('th-TH', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      const stars = '⭐'.repeat(review.rating);
+      const contentParts = review.content.split('\n\n');
+      const title = contentParts[0] || '';
+      const body = contentParts.slice(1).join('\n\n') || '';
+
+      reviewsHTML += `
+        <div class="card" style="margin-bottom: 16px; border-left: 4px solid #4CAF50;">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+            <div>
+              <h4 style="margin: 0 0 4px 0; color: #2c3e50;">
+                ${review.course_code} - ${review.course_name}
+              </h4>
+              <div style="font-size: 0.9rem; color: #666;">
+                <i class="fa fa-user"></i> ${review.username} •
+                <i class="fa fa-calendar"></i> ${date}
+              </div>
+              ${data.loggedIn && (data.user.role === 'admin' || data.user.username === review.username) ? 
+                `<button onclick="deleteReview(${review.review_id})" class="btn-delete" style="margin-top: 4px;">
+                  <i class="fa fa-trash"></i> ลบ
+                 </button>` 
+                : ''}
+            </div>
+            <div style="font-size: 1.2rem; white-space: nowrap;">
+              ${stars}
+            </div>
+          </div>
+
+          ${title ? `<h5 style="margin: 12px 0 8px 0; color: #34495e;">${escapeHtml(title)}</h5>` : ''}
+
+          <div style="color: #555; line-height: 1.6; white-space: pre-wrap;">
+            ${escapeHtml(body || review.content)}
+          </div>
+        </div>
+      `;
+    });
+
+    reviewsList.innerHTML = reviewsHTML;
+
+  } catch (err) {
+    console.error('Error searching reviews:', err);
+    reviewsList.innerHTML = `<p style="color: #c33; text-align: center; padding: 20px;">❌ เกิดข้อผิดพลาดในการค้นหา</p>`;
+  }
+}
+</script>
+
+
+</body>
+</html>
